@@ -186,12 +186,10 @@ function viewToday() {
     <div><h3>${pct >= 1 ? 'Goal smashed! 🎉' : 'Daily goal'}</h3><p class="muted" style="color:var(--ink);opacity:.7">${q}</p>
       <div class="pills"><span class="pill">🔥 ${streak()} day streak</span><span class="pill">💪 ${sumReps(tl)} reps</span></div></div>
   </div>
-  <div class="card butter">
-    <div class="timer"><h3>⏱️ Rest timer</h3><div id="tmr" style="margin-left:auto">${tmrText}</div></div>
-    <div class="bar" style="margin:8px 0 10px"><i id="tmrBar" style="width:${timer.total ? 100 * (1 - timer.left / timer.total) : 0}%"></i></div>
-    <div style="display:flex;gap:8px">
-      <button class="btn small" data-act="timer" data-s="30">30s</button><button class="btn small" data-act="timer" data-s="60">1 min</button>
-      <button class="btn small" data-act="timer" data-s="90">1:30</button><button class="btn small" data-act="timer" data-s="0">Stop</button></div>
+  <div class="minitimer">⏱️ <b id="tmr">${tmrText}</b>
+    <div class="bar"><i id="tmrBar" style="width:${timer.total ? 100 * (1 - timer.left / timer.total) : 0}%"></i></div>
+    <button class="btn small" data-act="timer" data-s="30">30s</button><button class="btn small" data-act="timer" data-s="60">1m</button>
+    <button class="btn small" data-act="timer" data-s="90">1:30</button><button class="btn small" data-act="timer" data-s="0">✕</button>
   </div>
   <div class="sec"><h2>Today's moves ${doodleIcon('sparkle', '#8E7CF0')}</h2></div>
   ${exercises.length ? list : `<div class="card empty">${mascot()}<h3>No moves yet!</h3><p class="muted">Add your first exercise with a photo, video or gif.</p><button class="btn pink" data-act="addEx">Add a move 💪</button></div>`}`;
@@ -289,7 +287,8 @@ function logSheet(exId, date) {
       <div class="row2"><label class="fld">Weight (kg, optional)<input id="wIn" type="number" inputmode="decimal" step="0.5" min="0" value="${weight}"></label>
         <label class="fld">Note<input id="nIn" maxlength="60" placeholder="felt great!"></label></div>
       <button class="btn pink" id="addSet">Add set ✨</button>
-      <div class="chips">${mine.map(l => `<span class="chip">${fmtTime(l.ts)} · ${l.reps}${l.weight != null ? ` × ${l.weight}kg` : ''}${l.note ? ' · ' + esc(l.note) : ''}<button data-del="${l.id}" aria-label="Delete set">×</button></span>`).join('') || '<span class="muted">No sets yet — you got this! 🌸</span>'}</div>
+      <p class="muted" style="margin-top:12px">Tap a set to edit or delete it</p>
+      <div class="chips" style="margin-top:6px">${mine.map(l => `<button class="chip" data-act="editSet" data-id="${l.id}">${fmtTime(l.ts)} · ${l.reps}${l.weight != null ? ` × ${l.weight}kg` : ''}${l.note ? ' · ' + esc(l.note) : ''} <span class="pen">✎</span></button>`).join('') || '<span class="muted">No sets yet — you got this! 🌸</span>'}</div>
       <button class="btn" data-act="close">Done</button>`;
   };
   el._refresh = draw;
@@ -297,8 +296,6 @@ function logSheet(exId, date) {
   body.addEventListener('click', async e => {
     const s = e.target.closest('[data-s]');
     if (s) { const i = $('#repsIn', body); i.value = Math.max(0, (+i.value || 0) + +s.dataset.s); return; }
-    const dl = e.target.closest('[data-del]');
-    if (dl) { const id = +dl.dataset.del; await dbDel('logs', id); logs = logs.filter(l => l.id !== id); changed(); return; }
     if (e.target.closest('#addSet')) {
       const r = Math.round(+$('#repsIn', body).value);
       if (!r || r < 0) { toast('Pick some reps first 🌸'); return; }
@@ -311,6 +308,36 @@ function logSheet(exId, date) {
       reps = r; weight = rec.weight == null ? '' : rec.weight;
       toast(pick(CHEERS));
       changed();
+    }
+  });
+}
+
+/* ---------- edit / delete one set ---------- */
+function setSheet(id) {
+  const l = logs.find(x => x.id === id); if (!l) return;
+  const ex = exById(l.exId);
+  const el = openSheet(`<h2>Edit set</h2>
+    <p class="muted">${ex ? esc(ex.name) : 'Move'} · ${fmtDate(l.date)} · ${fmtTime(l.ts)}</p>
+    <div class="stepper" style="margin-top:12px"><button class="rnd" data-s="-5">−5</button><button class="rnd" data-s="-1">−</button>
+      <div class="big"><input id="eReps" type="number" inputmode="numeric" min="1" value="${l.reps}"><span>reps</span></div>
+      <button class="rnd" data-s="1">+</button><button class="rnd" data-s="5">+5</button></div>
+    <div class="row2"><label class="fld">Weight (kg)<input id="eW" type="number" inputmode="decimal" step="0.5" min="0" value="${l.weight == null ? '' : l.weight}"></label>
+      <label class="fld">Note<input id="eN" maxlength="60" value="${esc(l.note || '')}"></label></div>
+    <button class="btn pink" id="eSave">Save changes</button>
+    <button class="btn danger" id="eDel">Delete this set</button>`);
+  el.addEventListener('click', async e => {
+    const s = e.target.closest('[data-s]');
+    if (s) { const i = $('#eReps', el); i.value = Math.max(1, (+i.value || 0) + +s.dataset.s); return; }
+    if (e.target.closest('#eSave')) {
+      const r = Math.round(+$('#eReps', el).value);
+      if (!r || r < 1) { toast('Reps must be at least 1'); return; }
+      const w = $('#eW', el).value;
+      Object.assign(l, { reps: r, weight: w === '' ? null : +w, note: $('#eN', el).value.trim() });
+      await dbPut('logs', l); closeSheet(el); toast('Saved ✨'); changed();
+    }
+    if (e.target.closest('#eDel')) {
+      await dbDel('logs', l.id); logs = logs.filter(x => x.id !== l.id);
+      closeSheet(el); toast('Set deleted'); changed();
     }
   });
 }
@@ -405,8 +432,8 @@ function exDetail(id) {
       ${e2.notes ? `<p class="muted" style="margin-top:6px;color:var(--ink);opacity:.8;white-space:pre-wrap">${esc(e2.notes)}</p>` : ''}
       <button class="btn pink" data-act="logEx" data-id="${id}">Log a set ✨</button>
       <button class="btn lav" data-act="editEx" data-id="${id}">Edit</button>
-      <h3 style="margin-top:16px">Recent sets</h3>
-      <div class="chips">${hist.map(l => `<span class="chip" style="padding-right:12px">${fmtDate(l.date)} · ${l.reps}${l.weight != null ? ` × ${l.weight}kg` : ''}</span>`).join('') || '<span class="muted">Nothing logged yet 🌱</span>'}</div>`;
+      <h3 style="margin-top:16px">Recent sets <span class="muted">(tap to edit or delete)</span></h3>
+      <div class="chips">${hist.map(l => `<button class="chip" data-act="editSet" data-id="${l.id}">${fmtDate(l.date)} · ${l.reps}${l.weight != null ? ` × ${l.weight}kg` : ''} <span class="pen">✎</span></button>`).join('') || '<span class="muted">Nothing logged yet 🌱</span>'}</div>`;
   };
   el._refresh = draw; draw();
 }
@@ -423,7 +450,7 @@ function daySheet(date) {
     const groups = Object.keys(byEx).map(k => {
       const ex = exById(+k); const ls = byEx[k];
       return `<div class="grp"><b><span>${ex ? esc(ex.emoji) + ' ' + esc(ex.name) : 'Deleted move'}</span><span>${ls.length} × · ${sumReps(ls)} reps</span></b>
-        <div class="chips">${ls.map(l => `<span class="chip">${fmtTime(l.ts)} · ${l.reps}${l.weight != null ? ` × ${l.weight}kg` : ''}<button data-del="${l.id}" aria-label="Delete set">×</button></span>`).join('')}</div></div>`;
+        <div class="chips">${ls.map(l => `<button class="chip" data-act="editSet" data-id="${l.id}">${fmtTime(l.ts)} · ${l.reps}${l.weight != null ? ` × ${l.weight}kg` : ''} <span class="pen">✎</span></button>`).join('')}</div></div>`;
     }).join('');
     body.innerHTML = `<h2>${date === today() ? 'Today · ' : ''}${fmtDate(date)} ${doodleIcon('heart', '#FF8FA3')}</h2>
       <p class="muted">${dl.length} set${dl.length === 1 ? '' : 's'} · ${sumReps(dl)} reps</p>
@@ -446,8 +473,6 @@ function daySheet(date) {
       if (rec.mood === i) delete rec.mood; else rec.mood = i;
       days[date] = rec; await dbPut('days', rec); changed(); return;
     }
-    const dl = e.target.closest('[data-del]');
-    if (dl) { const id = +dl.dataset.del; await dbDel('logs', id); logs = logs.filter(l => l.id !== id); changed(); return; }
     if (e.target.closest('#dyAdd')) logSheet(+$('#dyEx', body).value, date);
   });
 }
@@ -552,6 +577,7 @@ const acts = {
   openEx: d => exDetail(+d.id),
   editEx: d => exSheet(exById(+d.id)),
   logEx: d => logSheet(+d.id, d.date),
+  editSet: d => setSheet(+d.id),
   timer: d => startTimer(+d.s),
   calPrev: () => { calMonth.setMonth(calMonth.getMonth() - 1); render(); },
   calNext: () => { calMonth.setMonth(calMonth.getMonth() + 1); render(); },
