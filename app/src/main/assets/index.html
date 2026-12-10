@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#FFF4EC">
+<title>CuteFit</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="d-star"><path d="M24 6 L29 18 L42 19 L32 28 L35 41 L24 34 L13 41 L16 28 L6 19 L19 18 Z"/></g>
+    <g id="d-heart"><path d="M24 40 C8 28 6 18 13 13 C18 9 23 13 24 17 C25 13 30 9 35 13 C42 18 40 28 24 40 Z"/></g>
+    <g id="d-cloud"><path d="M14 34 C7 34 6 24 13 23 C13 14 28 12 31 21 C40 20 42 33 34 34 Z"/></g>
+    <g id="d-sparkle"><path d="M24 6 C25 16 28 21 40 24 C28 27 25 32 24 42 C23 32 20 27 8 24 C20 21 23 16 24 6 Z"/></g>
+    <g id="d-dumbbell"><path d="M9 19 v10 M15 14 v20 M33 14 v20 M39 19 v10 M15 24 H33"/></g>
+    <g id="d-flower"><circle cx="24" cy="12" r="6"/><circle cx="36" cy="21" r="6"/><circle cx="31" cy="35" r="6"/><circle cx="17" cy="35" r="6"/><circle cx="12" cy="21" r="6"/><circle cx="24" cy="24" r="4"/></g>
+    <g id="d-squiggle"><path d="M4 24 q5 -10 10 0 t10 0 t10 0 t10 0"/></g>
+    <g id="d-moon"><path d="M32 10 C20 12 14 24 20 34 C26 44 40 40 42 30 C34 34 26 26 32 10 Z"/></g>
+  </defs>
+</svg>
+
+<div id="bg" aria-hidden="true"></div>
+<main id="app"></main>
+
+<nav id="nav">
+  <button data-act="tab" data-t="today"><span>🏠</span>Today</button>
+  <button data-act="tab" data-t="moves"><span>💪</span>Moves</button>
+  <button data-act="tab" data-t="cal"><span>📅</span>Calendar</button>
+  <button data-act="tab" data-t="me"><span>⭐</span>Me</button>
+</nav>
+
+<div id="sheetRoot"></div>
+<div id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
